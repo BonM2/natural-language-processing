@@ -32,7 +32,7 @@ Mục tiêu của đồ án là xây dựng bộ phân tích cú pháp DCG (`s//
 **Những hiện tượng nằm ngoài phạm vi:**
 - Câu nghi vấn (*có... không*, *ai*, *gì*, *ở đâu*), câu cầu khiến, câu cảm thán và câu bị động (*bị*, *được*).
 - Câu ghép, câu phức có liên từ (*và*, *nhưng*, *vì*, *nếu... thì*) hoặc mệnh đề quan hệ (*mà*).
-- Các cấu trúc đồng thời có phó từ thời/thể (*đang*, *đã*) và phủ định (*không*, *chưa*) hoặc câu có từ hai cụm giới từ nơi chốn trở lên trong một mệnh đề đơn.
+- Các cấu trúc có từ hai cụm giới từ nơi chốn trở lên trong một mệnh đề đơn, tổ hợp hai phó từ liên tiếp trước động từ (như *đang rất thích*), hoặc dùng phó từ mức độ *rất* trước các động từ ngoài *thích*.
 - Dấu câu ngoài dấu phẩy sau trạng ngữ thời gian đầu câu, từ vựng ngoài 60 mục từ trong `lexicon.pl` và các danh từ chỉ đơn vị không có cặp tương ứng trong `unit_for/2` (*cái*, *con*).
 
 ---
@@ -203,30 +203,33 @@ Cách viết lại này vừa triệt tiêu hoàn toàn đệ quy trái, vừa l
 | 43 | `VP -> ADVP NEG V VP` | `vp(vp(ADVP, NEG, V, VP2), full, no_pp) --> advp(ADVP, aspect_adverb), neg(NEG), v(V, vp_complement_verb), vp(VP2, bare, no_pp).` |
 | 44 | `VP -> ADVP NEG V VP PP` | `vp(vp(ADVP, NEG, V, VP2, PP), full, has_pp) --> advp(ADVP, aspect_adverb), neg(NEG), v(V, vp_complement_verb), vp(VP2, bare, no_pp), pp(PP).` |
 
-Các luật từ vựng và vị từ phụ trợ đi kèm trong `grammar.pl`:
+Các luật từ vựng và vị từ phụ trợ đi kèm trong `grammar.pl` (lưu ý trong `grammar.pl`, hai mệnh đề của `det//1` gồm `det(det(CD)) --> cd(CD).` ở STT 16 và `det(det(W)) --> [W], { entry(W, determiner) }.` được đặt liền kề nhau để không phát sinh cảnh báo `discontiguous`):
 ```prolog
+:- encoding(utf8).
 :- ensure_loaded(lexicon).
 
 np_un(np(UN, N), Class) --> un(UN, U), n_common(N, Word, Class), { unit_for(U, Word) }.
 
-countable_np(common).  countable_np(un_bare).
-countable_np(un_mod).  countable_np(titled).
+countable_np(common).
+countable_np(un_bare).
+countable_np(un_mod).
+countable_np(titled).
 
 advp_for_verb(aspect_adverb, _).
 advp_for_verb(degree_adverb, v('thích')).
 
-pn(pn(W))       --> [W], { entry(W, proper_name) ; entry(W, pronoun) }.
-n_common(n(W), W, C) --> [W], { member(C, [person_noun, object_noun, place_noun]), entry(W, C) }.
-n_title(n(W))   --> [W], { entry(W, title_noun) }.
-un(un(W), W)    --> [W], { entry(W, unit_noun) }.
-v(v(W), Subcat) --> [W], { member(Subcat, [intransitive, transitive, vp_complement_verb]), entry(W, Subcat) }.
-adv(adv(W), AC) --> [W], { member(AC, [aspect_adverb, degree_adverb]), entry(W, AC) }.
-neg(neg(W))     --> [W], { entry(W, negation) }.
-adj(adj(W))     --> [W], { entry(W, adjective) }.
-det(det(W))     --> [W], { entry(W, determiner) }.
-cd(cd(W))       --> [W], { entry(W, cardinal) }.
-dem(dem(W))     --> [W], { entry(W, demonstrative) }.
-p(p(W))         --> [W], { entry(W, preposition) }.
+pn(pn(W))              --> [W], { entry(W, proper_name) ; entry(W, pronoun) }.
+n_common(n(W), W, C)   --> [W], { (C = person_noun ; C = object_noun ; C = place_noun), entry(W, C) }.
+n_title(n(W))          --> [W], { entry(W, title_noun) }.
+un(un(W), W)           --> [W], { entry(W, unit_noun) }.
+v(v(W), Subcat)        --> [W], { (Subcat = intransitive ; Subcat = transitive ; Subcat = vp_complement_verb), entry(W, Subcat) }.
+adv(adv(W), AC)        --> [W], { (AC = aspect_adverb ; AC = degree_adverb), entry(W, AC) }.
+neg(neg(W))            --> [W], { entry(W, negation) }.
+adj(adj(W))            --> [W], { entry(W, adjective) }.
+det(det(W))            --> [W], { entry(W, determiner) }.
+cd(cd(W))              --> [W], { entry(W, cardinal) }.
+dem(dem(W))            --> [W], { entry(W, demonstrative) }.
+p(p(W))                --> [W], { entry(W, preposition) }.
 advp_time(advp_time(W)) --> [W], { entry(W, time_adverb) }.
 ```
 
